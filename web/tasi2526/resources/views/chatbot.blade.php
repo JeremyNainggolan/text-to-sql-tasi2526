@@ -4,20 +4,20 @@
     <x-header></x-header>
     
     <style>
-        /* 1. MENGHANCURKAN RUANG KOSONG DI KANAN (OVERRIDE TEMPLATE) */
+        /* MENGHANCURKAN RUANG KOSONG DI KANAN (OVERRIDE TEMPLATE) */
         .main-center-content-m-left.center-content {
             flex: 1 !important;
             max-width: 100% !important;
             width: 100% !important;
             margin-right: 0 !important;
-            padding-right: 20px !important; /* Jeda tipis agar scrollbar tidak mepet banget */
+            padding-right: 20px !important;
             display: flex !important;
             flex-direction: column !important;
             height: calc(100vh - 85px) !important;
             overflow: hidden !important;
         }
 
-        /* 2. MEMASTIKAN CHAT CONTAINER MEMBENTANG PENUH */
+        /* MEMASTIKAN CHAT CONTAINER MEMBENTANG PENUH */
         .question_answer__wrapper__chatbot {
             max-width: 100% !important;
             width: 100% !important;
@@ -26,14 +26,14 @@
             padding: 20px;
         }
 
-        /* 3. PERBESAR TEKS INPUT (SCHEMA & EVIDENCE) */
+        /* PERBESAR TEKS INPUT */
         textarea.form-control, 
         input.form-control {
             font-size: 16px !important;
             color: #fff !important;
         }
 
-        /* Custom Scrollbar agar senada dengan tema dark */
+        /* Custom Scrollbar */
         #chat-container::-webkit-scrollbar { width: 6px; }
         #chat-container::-webkit-scrollbar-track { background: transparent; }
         #chat-container::-webkit-scrollbar-thumb { background: #333; border-radius: 10px; }
@@ -51,19 +51,19 @@
                     <div class="question_user">
                         <div class="left_user_info">
                             <img src="{{ asset('assets/images/avatar/03.png') }}" alt="User">
-                            <div class="question__user">Apa yang bisa saya bantu hari ini?</div>
+                            <div class="question__user">Halo! Apa yang bisa saya bantu hari ini?</div>
                         </div>
                     </div>
                     <div class="answer__area">
                         <div class="thumbnail"><img src="{{ asset('assets/images/avatar/04.png') }}" alt="AI"></div>
                         <div class="answer_main__wrapper">
                             <h4 class="common__title">🤖 Welcome to ChatSQL Assistant</h4>
-                            <p class="disc" style="margin-bottom: 15px;">Sistem siap membantu menerjemahkan bahasa natural menjadi kueri SQL. Masukkan data berikut:</p>
+                            <p class="disc" style="margin-bottom: 15px;">Sistem siap membantu menerjemahkan bahasa natural menjadi kueri SQL. Harap lengkapi data berikut sebelum bertanya:</p>
                             
                             <div style="background: rgba(166, 226, 46, 0.1); border-left: 4px solid #a6e22e; padding: 15px; border-radius: 4px; margin-bottom: 15px;">
                                 <ul style="list-style-type: none; padding: 0; margin: 0;">
                                     <li style="margin-bottom: 12px;"><strong style="color: #a6e22e;">1. Schema</strong><br><span style="font-size: 0.9em; color: #ccc;">Contoh: Table person(id, name, age)</span></li>
-                                    <li><strong style="color: #a6e22e;">2. Evidence</strong><br><span style="font-size: 0.9em; color: #ccc;">Contoh: Tampilkan yang umurnya di atas 20.</span></li>
+                                    <li><strong style="color: #a6e22e;">2. Evidence </strong><br><span style="font-size: 0.9em; color: #ccc;">Contoh: Tampilkan yang umurnya di atas 20.</span></li>
                                 </ul>
                             </div>
                         </div>
@@ -76,16 +76,16 @@
                     
                     <div class="row mb-3">
                         <div class="col-md-6 mb-2 mb-md-0">
-                            <textarea id="input-schema" class="form-control" placeholder="1. Schema Database..." style="background: #1e1e1e; border: 1px solid #333; border-radius: 8px; resize: none; font-family: monospace;" rows="2"></textarea>
+                            <textarea id="input-schema" class="form-control" placeholder="1. Schema Database (Wajib)..." required style="background: #1e1e1e; border: 1px solid #333; border-radius: 8px; resize: none; font-family: monospace;" rows="2"></textarea>
                         </div>
                         <div class="col-md-6">
-                            <textarea id="input-evidence" class="form-control" placeholder="2. Evidence / Konteks..." style="background: #1e1e1e; border: 1px solid #333; border-radius: 8px; resize: none;" rows="2"></textarea>
+                            <textarea id="input-evidence" class="form-control" placeholder="2. Evidence / Konteks (Wajib)..." required style="background: #1e1e1e; border: 1px solid #333; border-radius: 8px; resize: none;" rows="2"></textarea>
                         </div>
                     </div>
                     
                     <div class="row">
                         <div class="col-9 col-md-10">
-                            <input type="text" id="user-input" class="form-control" placeholder="3. Tanyakan kueri SQL di sini..." required autocomplete="off" style="background: #1e1e1e; border: 1px solid #a6e22e; height: 50px; border-radius: 8px;">
+                            <input type="text" id="user-input" class="form-control" placeholder="3. Tanyakan kueri SQL di sini (Wajib)..." required autocomplete="off" style="background: #1e1e1e; border: 1px solid #a6e22e; height: 50px; border-radius: 8px;">
                         </div>
                         <div class="col-3 col-md-2">
                             <button type="submit" class="btn w-100 d-flex align-items-center justify-content-center" style="background: #a6e22e; color: #141414; height: 50px; border-radius: 8px; font-weight: bold; gap: 8px; white-space: nowrap;">
@@ -174,25 +174,47 @@
 
             chatForm.addEventListener("submit", async function(e) {
                 e.preventDefault(); 
-                const q = userInput.value.trim(); const s = schemaInput.value.trim(); const ev = evidenceInput.value.trim();
-                if (!q) return;
+                const q = userInput.value.trim(); 
+                const s = schemaInput.value.trim(); 
+                const ev = evidenceInput.value.trim();
+                
+                // VALIDASI EKSTRA: Pastikan ketiga kolom terisi
+                if (!q || !s || !ev) {
+                    alert("Harap lengkapi Schema, Evidence, dan Pertanyaan terlebih dahulu!");
+                    return;
+                }
+
                 saveMessageToHistory('user', q);
                 if (welcomeMessage) welcomeMessage.style.display = 'none';
                 chatContainer.insertAdjacentHTML('beforeend', `<div class="single__question__answer"><div class="question_user"><div class="left_user_info"><img src="{{ asset('assets/images/avatar/03.png') }}" alt="User"><div class="question__user">${q}</div></div></div></div>`);
+                
+                // Hanya kosongkan pertanyaan, schema & evidence biarkan agar user tidak perlu ngetik ulang terus
                 userInput.value = ""; 
+                
                 const loadId = "load-" + Date.now();
                 chatContainer.insertAdjacentHTML('beforeend', `<div class="single__question__answer" id="${loadId}"><div class="answer__area" style="display: flex; gap: 15px;"><div class="thumbnail"><img src="{{ asset('assets/images/avatar/04.png') }}" alt="AI"></div><div class="answer_main__wrapper"><p class="disc">Memproses SQL...</p></div></div></div>`);
                 chatContainer.scrollTop = chatContainer.scrollHeight;
 
                 try {
-                    const res = await fetch(API_URL, { method: "POST", headers: { "Content-Type": "application/json", "ngrok-skip-browser-warning": "69420" }, body: JSON.stringify({ question: q, evidence: ev, schema: s }) });
+                    const res = await fetch(API_URL, { 
+                        method: "POST", 
+                        headers: { 
+                            "Content-Type": "application/json", 
+                            "ngrok-skip-browser-warning": "69420" 
+                        }, 
+                        body: JSON.stringify({ question: q, evidence: ev, schema: s }) 
+                    });
+                    
+                    if (!res.ok) throw new Error("Network response was not ok");
+                    
                     const data = await res.json();
                     let sql = data.final_sql || data.sql || data.response || "No result";
                     if(typeof sql === 'string') sql = sql.replace(/```sqlite|```sql|```/gi, "").trim();
+                    
                     saveMessageToHistory('ai', sql);
                     document.querySelector(`#${loadId} .disc`).innerHTML = `<pre style="background: #1e1e1e; color: #a6e22e; padding: 15px; border-radius: 8px; width: 100%; overflow-x: auto; font-family: monospace;"><code>${sql}</code></pre>`;
                 } catch (e) {
-                    document.querySelector(`#${loadId} .disc`).innerHTML = `<span style="color: #ff4d4f;">Gagal terhubung API.</span>`;
+                    document.querySelector(`#${loadId} .disc`).innerHTML = `<span style="color: #ff4d4f;">Gagal terhubung API. Pastikan server lokal menyala.</span>`;
                 }
                 chatContainer.scrollTop = chatContainer.scrollHeight;
             });
