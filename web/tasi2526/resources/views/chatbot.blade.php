@@ -51,7 +51,7 @@
                     <div class="question_user">
                         <div class="left_user_info">
                             <img src="{{ asset('assets/images/avatar/03.png') }}" alt="User">
-                            <div class="question__user">Halo Liony! Apa yang bisa saya bantu hari ini?</div>
+                            <div class="question__user">Apa yang bisa saya bantu hari ini?</div>
                         </div>
                     </div>
                     <div class="answer__area">
