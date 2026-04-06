@@ -2,44 +2,64 @@ import re
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
+# =========================================================
+# CONFIG
+# =========================================================
+VERBOSE = False
+
+
+def log(msg: str):
+    if VERBOSE:
+        print(msg)
+
+
+# =========================================================
+# MODEL
+# =========================================================
 class LocalModelInference:
-    def __init__(self, model_path, device="cuda:0"):
+    def __init__(self, model_path: str, device: str = "cuda:0"):
         self.device = torch.device(device)
-        print(f"\n🔹 Loading Qwen Generator Model...")
-        print(f"  📁 Path: {model_path}")
-        print(f"  🖥️  Device: {device}")
-        
+
+        log("🔹 Loading Qwen Generator Model...")
+        log(f"Path: {model_path}")
+        log(f"Device: {device}")
+
         self.tokenizer = AutoTokenizer.from_pretrained(
-            model_path, trust_remote_code=True
+            model_path,
+            trust_remote_code=True
         )
+
         self.model = AutoModelForCausalLM.from_pretrained(
             model_path,
-            dtype=torch.bfloat16,
+            torch_dtype=torch.bfloat16,  # 🔥 FIXED
             trust_remote_code=True
         ).to(self.device)
 
         self.model.eval()
-        print(f"  ✅ Qwen model loaded successfully\n")
 
+        log("✅ Qwen model loaded\n")
+
+    # =====================================================
+    # CLEAN RESPONSE
+    # =====================================================
+    def _clean_response(self, text: str) -> str:
+        text = re.sub(r'<think>.*?</think>', '', text, flags=re.DOTALL)
+        return text.strip()
+
+    # =====================================================
+    # INFERENCE
+    # =====================================================
     def api_infer(
         self,
-        prompt,
-        system_prompt="You are a helpful assistant. DO NOT include any reasoning or <think> tags. Only return the final answer.",
-        max_token_length=2048,
-        temperature=0.7,
-        top_p=0.8,
-        top_k=20,
-        min_p=0.0,
-        frequency_penalty=0.0,
-        presence_penalty=0.0,
-        stop=None,
-        return_format="",
-    ):
-        print(f"  🧮 Qwen Inference...")
-        print(f"    - Max tokens: {max_token_length}")
-        print(f"    - Temperature: {temperature}")
-        print(f"    - Top-p: {top_p}")
+        prompt: str,
+        system_prompt: str = "You are a helpful assistant. Return only the final answer.",
+        max_new_tokens: int = 2048,
+        temperature: float = 0.7,
+        top_p: float = 0.8,
+        top_k: int = 20,
+    ) -> str:
 
+        # ===== BUILD CHAT FORMAT =====
         messages = [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": prompt}
@@ -52,35 +72,35 @@ class LocalModelInference:
             enable_thinking=False
         )
 
-        model_inputs = self.tokenizer([text], return_tensors="pt").to(self.device)
+        model_inputs = self.tokenizer(
+            [text],
+            return_tensors="pt"
+        ).to(self.device)
 
-        print(f"    - Input tokens: {model_inputs.input_ids.shape[1]}")
+        input_length = model_inputs.input_ids.shape[1]
 
-        with torch.no_grad():
-            generated_ids = self.model.generate(
+        # ===== GENERATION =====
+        with torch.inference_mode():  # 🔥 OPTIMAL
+            outputs = self.model.generate(
                 **model_inputs,
-                max_new_tokens=max_token_length,
+                max_new_tokens=max_new_tokens,
                 temperature=temperature,
                 top_p=top_p,
                 top_k=top_k,
-                min_p=min_p,
                 do_sample=True if temperature > 0 else False,
-                repetition_penalty=1.0,
+                use_cache=True,  # 🔥 IMPORTANT
+                pad_token_id=self.tokenizer.eos_token_id,
+                eos_token_id=self.tokenizer.eos_token_id,
             )
 
-        generated_ids = [
-            output_ids[len(input_ids):]
-            for input_ids, output_ids in zip(model_inputs.input_ids, generated_ids)
-        ]
+        generated_ids = outputs[0][input_length:]
 
-        response = self.tokenizer.batch_decode(
-            generated_ids, skip_special_tokens=True
-        )[0]
+        response = self.tokenizer.decode(
+            generated_ids,
+            skip_special_tokens=True
+        )
 
-        response = response.split("<think>")[0]
-
-        response = re.sub(r'<think>.*?</think>', '', response, flags=re.DOTALL).strip()
-
-        print(f"    ✅ Generated {len(response)} chars\n")
+        # ===== CLEAN =====
+        response = self._clean_response(response)
 
         return response

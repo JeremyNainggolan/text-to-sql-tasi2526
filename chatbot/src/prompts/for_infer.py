@@ -214,5 +214,5 @@ The SR shows the logical steps to answer the question. Convert it to valid SQLit
 {sr}
 
 Generate the final SQL query that implements the logic shown in the SR above.
-Wrap it inside ```sqlite ... ```.
+Remember to only generate the SQL Query.
 """
