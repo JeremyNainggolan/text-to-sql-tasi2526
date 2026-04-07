@@ -1,4 +1,3 @@
-# src/infer/rag_models.py
 import os
 import logging
 import chromadb
@@ -50,68 +49,65 @@ class RAGRetriever:
         except Exception as e:
             raise RuntimeError(f"Gagal init RAG: {e}")
 
-    def retrieve(self, question: str, evidence: str = "") -> dict | None:
+    def retrieve(self, question: str, evidence: str = "") -> list[dict]:
         try:
-            queries = [question]
-            if evidence:
-                queries.append(evidence)
+            # ==========================================
+            # 1. COMBINED QUERY (IMPORTANT)
+            # ==========================================
+            query = f"{question} {evidence}".strip()
 
-            query_vectors = self.retriever.encode(
-                queries,
+            query_vector = self.retriever.encode(
+                [query],
                 normalize_embeddings=True
             ).tolist()
 
-            # ===== QUERY QUESTION =====
-            res_q = self.collection.query(
-                query_embeddings=[query_vectors[0]],
-                n_results=N_CANDIDATES,
+            # ==========================================
+            # 2. OVER-FETCH (TOP_K × 3)
+            # ==========================================
+            raw_results = self.collection.query(
+                query_embeddings=query_vector,
+                n_results=N_CANDIDATES * 3,
                 include=["metadatas", "distances"]
             )
 
-            # ===== QUERY EVIDENCE =====
-            res_e = None
-            if evidence:
-                res_e = self.collection.query(
-                    query_embeddings=[query_vectors[1]],
-                    n_results=N_CANDIDATES,
-                    include=["metadatas", "distances"]
-                )
+            if not raw_results.get("metadatas"):
+                return []
 
-            scored_results = {}
+            # ==========================================
+            # 3. FILTER + DEDUP
+            # ==========================================
+            seen = set()
+            results = []
 
-            # --- Question weight (1.0)
-            if res_q.get("metadatas") and res_q["metadatas"][0]:
-                for meta, dist in zip(res_q["metadatas"][0], res_q["distances"][0]):
-                    similarity = 1 - dist
-                    sid = meta.get("source_id", "unknown")
-                    scored_results[sid] = [similarity, meta]
+            for meta, dist in zip(
+                raw_results["metadatas"][0],
+                raw_results["distances"][0]
+            ):
+                similarity = 1 - dist
 
-            # --- Evidence weight (1.5)
-            if res_e and res_e.get("metadatas") and res_e["metadatas"][0]:
-                for meta, dist in zip(res_e["metadatas"][0], res_e["distances"][0]):
-                    similarity = (1 - dist) * 1.5
-                    sid = meta.get("source_id", "unknown")
+                # Threshold filter
+                if similarity < SIMILARITY_THRESHOLD:
+                    continue
 
-                    if sid in scored_results:
-                        scored_results[sid][0] += similarity
-                    else:
-                        scored_results[sid] = [similarity, meta]
+                sid = meta.get("source_id", "")
+                if sid in seen:
+                    continue
+                seen.add(sid)
 
-            if not scored_results:
-                return None
+                if meta.get("question") and meta.get("sql"):
+                    results.append({
+                        "question": meta.get("question"),
+                        "sql": meta.get("sql"),
+                        "evidence": meta.get("evidence"),
+                        "similarity": similarity
+                    })
 
-            best_sid = max(scored_results, key=lambda k: scored_results[k][0])
-            best_score, best_meta = scored_results[best_sid]
+                # Stop at TOP_K
+                if len(results) >= N_CANDIDATES:
+                    break
 
-            if best_score < SIMILARITY_THRESHOLD:
-                return None
-
-            return {
-                "question": best_meta.get("question"),
-                "sql": best_meta.get("sql"),
-                "evidence": best_meta.get("evidence"),
-            }
+            return results
 
         except Exception as e:
             logger.error(f"RAG error: {e}")
-            return None
+            return []

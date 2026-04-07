@@ -1,4 +1,5 @@
 # src/infer/run.py
+
 import os
 import logging
 
@@ -78,20 +79,30 @@ def initialize_system():
 def process_prompt(question: str, evidence: str, schema: str, models: dict) -> dict:
     try:
         # ===== PHASE 0: RAG =====
-        rag_data = models['retriever'].retrieve(question, evidence)
-        if rag_data:
-            # RAG hanya untuk contoh; schema dari parameter
-            col_desc = rag_data.get('evidence', "")
-            rag_block = rag_example_block.format(
-                rag_question=rag_data.get('question', ''),
-                rag_evidence=rag_data.get('evidence', ''),
-                rag_sql=rag_data.get('sql', '')
-            )
-        else:
-            col_desc = ""
-            rag_block = ""
+        rag_results = models['retriever'].retrieve(question, evidence)
 
-        schema_context = schema if schema else "" 
+        if rag_results:
+            rag_examples = []
+            for r in rag_results:
+                rag_examples.append(
+                    f"-- Question: {r.get('question', '')}\n"
+                    f"-- SQL: {r.get('sql', '')}"
+                )
+
+            rag_block = "\n\n".join(rag_examples)
+
+            col_desc = "\n".join([
+                r.get('evidence', '') for r in rag_results if r.get('evidence')
+            ])
+
+        else:
+            rag_block = ""
+            col_desc = ""
+
+        # ==========================================
+        # SCHEMA CONTEXT
+        # ==========================================
+        schema_context = schema if schema else ""
 
         # ===== PHASE 1: INITIAL SQL =====
         init_prompt = initial_sql_prompt.format(

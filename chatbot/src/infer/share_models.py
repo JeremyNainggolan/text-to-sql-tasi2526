@@ -1,12 +1,13 @@
 # src/infer/share_models.py
+
 import re
 import torch
 from transformers import AutoTokenizer, AutoModelForCausalLM
 
 from src.prompts.for_infer import (
-    BAM_SYSTEM_PROMPT,
-    SAM_SYSTEM_PROMPT,
-    LOM_SYSTEM_PROMPT,
+    share_system_prompt,
+    share_system_prompt,
+    share_system_prompt,
     sql2sr_user_prompt,
     mask_schema_user_prompt,
     fill_in_schema_user_prompt,
@@ -151,7 +152,7 @@ class BAM(BaseModel):
 
         response = self.infer_single(
             prompt,
-            system_prompt_text=BAM_SYSTEM_PROMPT
+            system_prompt_text=share_system_prompt
         )
 
         sr_content = self.re_keywords(response, "SR")
@@ -172,7 +173,7 @@ class BAM(BaseModel):
 
         response = self.infer_single(
             prompt,
-            system_prompt_text=BAM_SYSTEM_PROMPT
+            system_prompt_text=share_system_prompt
         )
 
         masked_sr = self.re_keywords(response, "SR")
@@ -214,7 +215,7 @@ class SAM(BaseModel):
 
         response = self.infer_single(
             prompt,
-            system_prompt_text=SAM_SYSTEM_PROMPT
+            system_prompt_text=share_system_prompt
         )
 
         augmented_sr = self.re_keywords(response, "SR")
@@ -258,7 +259,7 @@ class LOM(BaseModel):
 
         response = self.infer_single(
             prompt,
-            system_prompt_text=LOM_SYSTEM_PROMPT,
+            system_prompt_text=share_system_prompt,
             max_new_tokens=800
         )
 

@@ -1,32 +1,9 @@
-# src/prompts/for_infer.p
+# src/prompts/for_infer.py
 
 # ======================================================================
 # System Prompts for SHARE Models
 # ======================================================================
-
-BAM_SYSTEM_PROMPT = """You are a SQL-to-Action-Trajectory expert. Your task is to convert SQL queries into pandas-like SR (Symbolic Representation) code.
-
-Constraints:
-1. SR ignores 'join' action. Do NOT generate 'join' actions.
-2. Output must be valid python-like code using df.where, df.groupby, df.select, etc.
-3. Wrap your final answer in ```SR ... ``` blocks."""
-
-SAM_SYSTEM_PROMPT = """You are a Schema-Linking expert for text-to-SQL. Your task is to fill in [MASK] positions in a masked Action Trajectory with correct database schema.
-
-Constraints:
-1. DO NOT modify the logic template of the SR. Only replace [MASK] tokens.
-2. Use the provided Highlighted Schema and Question context to choose the correct columns.
-3. Wrap your final answer in ```SR ... ``` blocks."""
-
-LOM_SYSTEM_PROMPT = """You are a Logic Optimization expert for text-to-SQL. Your task is to check and refine Action Trajectories (SR) for logical correctness.
-
-STRICT CONSTRAINTS:
-1. DO NOT provide any explanation, evaluation, or analysis (like ORES or severity).
-2. SR ignores 'join' action. Do NOT generate 'join' actions. 
-3. Only select elements explicitly requested in the question. 
-4. Reference column descriptions for correct filter values (e.g., match example values). 
-5. Your response MUST ONLY contain the corrected SR block.
-6. Wrap your final answer in ```SR\n[SR CODE]\n``` blocks."""
+share_system_prompt = """You are an expert about text-to-SQL and pandas code."""
 
 
 # ======================================================================
